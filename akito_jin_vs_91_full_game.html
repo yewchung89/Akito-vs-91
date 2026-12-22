@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AKITO JIN VS 91 — Pixel Fighting</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;background:#090d18;color:#f4f5fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;touch-action:manipulation}
+body{min-height:100vh;display:flex;justify-content:center;padding:12px}
+#app{width:min(1100px,100%)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 10px}
+h1{font-size:clamp(17px,3vw,25px);margin:0;letter-spacing:1px}small,.muted{color:#a9b2c8}
+button{font:inherit;color:inherit;background:#202a40;border:1px solid #56627b;border-radius:9px;padding:9px 13px;cursor:pointer}
+button:active{transform:translateY(1px);filter:brightness(1.3)}
+#screen{position:relative;width:100%;aspect-ratio:16/9;background:#101a2b;border:2px solid #58657d;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px #0009}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#070b16df;padding:16px}
+.panel{width:min(650px,100%);max-height:95%;overflow:auto;background:#141d30;border:2px solid #65728e;border-radius:14px;padding:clamp(14px,3vw,25px);box-shadow:0 12px 40px #0009}
+.panel h2{margin:0 0 8px;font-size:clamp(22px,4vw,34px);text-align:center}.panel p{text-align:center;color:#bac5db;margin:6px 0 16px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.choice{padding:12px;text-align:left;min-height:110px;background:#202b43}.choice b{display:block;font-size:19px;margin-bottom:5px}.choice span{font-size:13px;color:#b8c4dc}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:12px}.primary{background:#8d3d28;border-color:#f3a26f}.blue{background:#344d80;border-color:#91b6ff}
+#hud{display:flex;justify-content:space-between;gap:12px;margin:8px 2px;font-size:13px}.tips{font-size:12px;color:#aab5cc;margin:8px 2px 12px}
+#controls{display:none;justify-content:space-between;align-items:end;gap:14px;padding:8px 3px 2px;user-select:none;-webkit-user-select:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,43px);gap:3px}
+.ctrl{width:48px;height:43px;padding:0;border-radius:9px;background:#28334a;border:1px solid #77849e;font-weight:800;touch-action:none;box-shadow:inset 0 -3px #1118}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .right{grid-column:3;grid-row:2}.pad .down{grid-column:2;grid-row:3}
+.face{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,43px);gap:3px}
+.face .tri{grid-column:2;grid-row:1;color:#62db89}.face .sq{grid-column:1;grid-row:2;color:#ff83b7}.face .cir{grid-column:3;grid-row:2;color:#ff8585}.face .cross{grid-column:2;grid-row:3;color:#8cb8ff}
+.face .r1{grid-column:3;grid-row:1;width:48px;height:29px;font-size:11px}
+#pauseTag{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:none;background:#0b1020dd;padding:5px 16px;border:1px solid #9ca9c4;border-radius:20px;font-weight:bold}
+@media(pointer:coarse){#controls{display:flex}}
+@media(max-width:520px){body{padding:6px}#hud{font-size:11px}.pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,38px)}.face{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,38px)}.ctrl{width:42px;height:38px}.face .r1{width:42px;height:26px}}
+</style></head>
+<body><main id="app">
+<header><h1>⚔ AKITO JIN <span style="color:#ffb15b">VS</span> 91</h1><div><button id="menuBtn">主選單</button> <button id="soundBtn">音效：開</button></div></header>
+<div id="screen"><canvas id="game" width="960" height="540"></canvas><div id="pauseTag">PAUSED</div><div class="overlay" id="menu">
+ <div class="panel"><h2>AKITO JIN <span style="color:#ff9d55">VS</span> 91</h2><p>RETRO PIXEL FIGHTER · ARCADE EDITION</p>
+ <div class="choices">
+ <button class="choice" data-mode="cpu"><b>ARCADE VS CPU</b><span>單人街機模式<br>你對戰電腦對手 · 三局兩勝</span></button>
+ <button class="choice" data-mode="local"><b>LOCAL VS</b><span>雙人同機對戰<br>鍵盤雙人操作</span></button>
+ </div>
+ <div class="actions"><button id="howBtn">操作說明</button><button id="startBtn" class="primary">開始街機對戰</button></div>
+ <p class="muted" style="font-size:12px;margin-top:14px">版本 1.0 · 原創像素風格原型 · 無需安裝</p>
+ </div></div>
+ <div class="overlay" id="result" style="display:none"><div class="panel"><h2 id="resultTitle">ROUND OVER</h2><p id="resultText"></p><div class="actions"><button id="nextBtn" class="primary">下一回合</button><button id="resultMenu">返回主選單</button></div></div></div>
+</div>
+<div id="hud"><span id="leftInfo">AKITO JIN · PLAYER 1</span><span id="roundInfo">ROUND 1 · 00</span><span id="rightInfo">91 · CPU</span></div>
+<div class="tips">PS1 控制：方向鍵移動｜△ 跳躍｜□ 拳擊｜× 腳踢｜○ 必殺技｜R1 超必殺｜START 暫停</div>
+<div id="controls">
+ <div class="pad">
+ <button class="ctrl up" data-key="ArrowUp">▲</button><button class="ctrl left" data-key="ArrowLeft">◀</button><button class="ctrl right" data-key="ArrowRight">▶</button><button class="ctrl down" data-key="ArrowDown">▼</button>
+ </div>
+ <div class="face">
+ <button class="ctrl tri" data-key="KeyU">△</button><button class="ctrl sq" data-key="KeyJ">□</button><button class="ctrl cir" data-key="KeyL">○</button><button class="ctrl cross" data-key="KeyK">×</button><button class="ctrl r1" data-key="KeyI">R1</button>
+ </div>
+</div>
+</main>
+<script>
+(()=>{'use strict';
+const c=document.getElementById('game'),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+const menu=document.getElementById('menu'),result=document.getElementById('result'),pauseTag=document.getElementById('pauseTag');
+const keys=new Set();let mode='cpu',running=false,paused=false,round=1,score=[0,0],timer=99,last=0,shake=0,sound=true,roundDone=false;
+const W=960,H=540,FLOOR=440;
+const palettes={
+ akito:{main:'#d74b26',dark:'#682b28',light:'#ffb65d',skin:'#e5a477',hair:'#29212a',glow:'#ff6a25'},
+ ninetone:{main:'#713bb0',dark:'#30234d',light:'#d5a2ff',skin:'#edc09f',hair:'#59352e',glow:'#a85bff'}
+};
+function fighter(id,x,flip){return {id,x,y:FLOOR,w:74,h:142,vx:0,vy:0,face:flip?-1:1,hp:100,energy:0,ground:true,act:'idle',actT:0,hitT:0,attackCD:0,flash:0,walk:0,aiT:0,combo:0}}
+let p1,p2;
+function initRound(){p1=fighter('akito',280,false);p2=fighter('91',680,true);p1.face=1;p2.face=-1;timer=99;roundDone=false;paused=false;pauseTag.style.display='none';result.style.display='none';}
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function text(t,x,y,size=18,col='#fff',align='left'){ctx.fillStyle=col;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+function drawStage(){
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#111d3b');g.addColorStop(.65,'#342d57');g.addColorStop(1,'#171b2b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // moon and stars
+ ctx.fillStyle='#ffe4b2';ctx.beginPath();ctx.arc(780,105,38,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111d3b';ctx.beginPath();ctx.arc(795,92,36,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<70;i++){let x=(i*137+31)%W,y=(i*67+17)%260;rect(x,y,2,2,'#c6d8ff')}
+ // skyline
+ for(let i=0;i<15;i++){let x=i*70-10,h=80+(i*47%120);rect(x,300-h,58,h,'#171d36');for(let wy=310-h;wy<295;wy+=17)for(let wx=x+9;wx<x+52;wx+=15)if((wx+wy+i)%3)rect(wx,wy,5,7,(i%2?'#e49a67':'#6e83bc'))}
+ // torii / neon signs
+ rect(80,220,10,130,'#9a344f');rect(45,218,80,10,'#d44d68');rect(58,237,55,6,'#d44d68');text('FIGHT',480,255,26,'#ffb15b','center');
+ // floor
+ rect(0,FLOOR,W,H-FLOOR,'#24283a');for(let y=FLOOR+8;y<H;y+=25){rect(0,y,W,1,'#41435a')}
+ for(let x=0;x<W;x+=80){rect(x,FLOOR,1,H-FLOOR,'#41435a')}
+ rect(0,FLOOR-5,W,5,'#d08b62');
+ // perspective tiles
+ for(let i=0;i<12;i++){let x=i*90-20;ctx.strokeStyle='#52516a';ctx.beginPath();ctx.moveTo(480,445);ctx.lineTo(x,540);ctx.stroke()}
+}
+function drawBar(x,y,w,h,val,col,flip=false){rect(x,y,w,h,'#080c18');rect(x+3,y+3,w-6,h-6,'#30374a');let fw=(w-6)*Math.max(0,val)/100;rect(flip?x+w-3-fw:x+3,y+3,fw,h-6,col);rect(x,y,w,3,'#e7e7f2')}
+function drawHUD(){
+ drawBar(42,34,370,25,p1.hp,'#e94d45');drawBar(548,34,370,25,p2.hp,'#e94d45',true);
+ text('AKITO JIN',44,25,18,'#ffbd75');text(mode==='local'?'PLAYER 2':'91 · CPU',916,25,18,'#d7b1ff','right');
+ text('P1',42,82,13,'#c7d2e8');text('P2',918,82,13,'#c7d2e8','right');
+ rect(42,67,180,8,'#151b2b');rect(42,67,180*p1.energy/100,8,'#ff9e37');rect(738,67,180,8,'#151b2b');rect(738,67,180*p2.energy/100,8,'#b879ff');
+ text('ROUND '+round,480,39,18,'#fff','center');text(String(timer).padStart(2,'0'),480,72,28,'#ffe6a3','center');
+ text(score[0]+'  -  '+score[1],480,100,15,'#cbd5ed','center');
+}
+function drawFighter(f){
+ const pal=palettes[f.id],x=f.x,y=f.y,dir=f.face,step=Math.sin(f.walk)*5;
+ ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+ // shadow
+ ctx.globalAlpha=.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,-1,43,9,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ if(f.act==='special'||f.act==='super'){for(let i=0;i<7;i++){let a=(f.actT*13+i*51)%360;ctx.fillStyle=f.id==='akito'?'#ff8c31':'#b65dff';ctx.globalAlpha=.6;ctx.fillRect(28+Math.cos(a)*25,-70+Math.sin(a)*55,7,7)}ctx.globalAlpha=1}
+ // legs
+ let kick=f.act==='kick'?Math.max(0,Math.sin(f.actT* Math.PI))*42:0;
+ rect(-20,-50+Math.abs(step),17,48,pal.dark);rect(4,-50-Math.abs(step),17,48,pal.dark);
+ rect(-24,-8+Math.abs(step),29,8,pal.main);rect(0,-8-Math.abs(step),29,8,pal.main);
+ if(kick>0){rect(9,-48-kick,42,13,pal.main);rect(43,-48-kick,12,13,pal.light)}
+ // body and belt
+ rect(-25,-112,51,66,pal.main);rect(-25,-112,51,9,pal.light);rect(-4,-89,9,42,pal.dark);rect(-24,-56,48,5,pal.light);
+ // arm punch
+ let punch=f.act==='punch'?Math.max(0,Math.sin(f.actT*Math.PI))*38:0;
+ rect(-32,-105,14,42,pal.dark);rect(-35,-69,17,14,pal.skin);
+ rect(18,-105,15,38,pal.dark);rect(27+punch,-96,30,15,pal.skin);
+ if(f.act==='special'||f.act==='super'){rect(38,-99,34,22,pal.glow);rect(65,-94,17,12,pal.light)}
+ // head / hair
+ rect(-19,-145,38,35,pal.skin);rect(-22,-151,43,16,pal.hair);rect(-22,-145,10,22,pal.hair);
+ rect(7,-131,5,4,'#211b27');rect(13,-124,6,3,'#fff');
+ if(f.id==='91'){rect(-24,-155,12,18,pal.main);rect(-38,-151,20,8,pal.hair);rect(-45,-143,15,7,pal.hair)}
+ else{rect(5,-158,12,13,pal.hair);rect(15,-153,13,9,pal.hair)}
+ if(f.hitT>0){rect(-30,-154,60,150,'#fff');}
+ ctx.restore();
+ // name
+ text(f.id==='akito'?'AKITO JIN':'91',x,FLOOR+25,13,f.id==='akito'?'#ffbf7d':'#d6a7ff','center');
+}
+function draw(){
+ ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.8}
+ drawStage();drawFighter(p1);drawFighter(p2);drawHUD();
+ if(!running&&!menu.style.display.includes('none')){}ctx.restore();
+}
+function playTone(freq=220,dur=.07){if(!sound)return;try{let ac=playTone.ac||(playTone.ac=new(window.AudioContext||window.webkitAudioContext)());let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type='square';g.gain.value=.035;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.stop(ac.currentTime+dur)}catch(e){}}
+function hit(att,def,power,kind){if(att.attackCD>0)return;let dist=Math.abs(att.x-def.x);if(dist>125)return;
+ att.attackCD=kind==='super'?55:kind==='special'?40:kind==='kick'?27:20;att.act=kind;att.actT=kind==='super'?34:kind==='special'?26:kind==='kick'?18:14;
+ let damage=power;if(kind==='super')damage=30;else if(kind==='special')damage=18;
+ def.hp=Math.max(0,def.hp-damage);def.hitT=10;def.vx=att.face*(kind==='super'?12:kind==='special'?8:5);def.vy=-3;def.ground=false;
+ att.energy=Math.min(100,att.energy+(kind==='super'?0:kind==='special'?18:10));shake=kind==='super'?13:kind==='special'?8:4;playTone(kind==='super'?95:kind==='special'?150:260,.1);
+ if(def.hp<=0)finishRound(att===p1?0:1);
+}
+function movePlayer(f,other,player){
+ let left=player===1?'ArrowLeft':'KeyA',right=player===1?'ArrowRight':'KeyD',jump=player===1?'KeyU':'KeyW';
+ let punch=player===1?'KeyJ':'KeyF',kick=player===1?'KeyK':'KeyG',special=player===1?'KeyL':'KeyH',super=player===1?'KeyI':'KeyT';
+ let l=keys.has(left),r=keys.has(right);f.face=other.x>=f.x?1:-1;
+ if(f.attackCD>0)f.attackCD--;if(f.hitT>0)f.hitT--;if(f.actT>0)f.actT--;else if(['punch','kick','special','super','hit'].includes(f.act))f.act='idle';
+ if(f.hitT>0){f.x+=f.vx;f.vx*=.82}else{
+  if(l||r){f.vx=(r?1:-1)*4.1;f.walk+=.22;if(f.ground&&f.act==='idle')f.act='walk'}else{f.vx*=.7;if(f.ground&&f.act==='walk')f.act='idle'}
+  f.x+=f.vx;
+  if(keys.has(jump)&&f.ground){f.vy=-13;f.ground=false;f.act='jump';playTone(360,.05)}
+  if(keys.has(punch))hit(f,other,7,'punch');
+  if(keys.has(kick))hit(f,other,11,'kick');
+  if(keys.has(special)&&f.energy>=25){f.energy-=25;hit(f,other,18,'special');}
+  if(keys.has(super)&&f.energy>=100){f.energy=0;hit(f,other,30,'super');}
+ }
+ f.vy+=.65;f.y+=f.vy;if(f.y>=FLOOR){f.y=FLOOR;f.vy=0;f.ground=true;if(f.act==='jump')f.act='idle'}
+ f.x=Math.max(65,Math.min(895,f.x));
+}
+function cpu(){
+ let f=p2,o=p1;f.face=o.x>f.x?1:-1;if(f.attackCD>0)f.attackCD--;if(f.hitT>0)f.hitT--;if(f.actT>0)f.actT--;else if(['punch','kick','special','super'].includes(f.act))f.act='idle';
+ if(f.hitT<=0){let d=Math.abs(o.x-f.x);if(d>95)f.x+=f.face*2.6;else if(Math.random()<.045)hit(f,o,8,'kick');if(f.energy>=25&&d<150&&Math.random()<.012){f.energy-=25;hit(f,o,18,'special')}if(f.energy>=100&&d<160&&Math.random()<.008){f.energy=0;hit(f,o,30,'super')}if(Math.random()<.008&&f.ground){f.vy=-12;f.ground=false}}
+ f.vy+=.65;f.y+=f.vy;if(f.y>=FLOOR){f.y=FLOOR;f.vy=0;f.ground=true}f.x=Math.max(65,Math.min(895,f.x));
+}
+function finishRound(winner){if(roundDone)return;roundDone=true;score[winner]++;running=false;document.getElementById('resultTitle').textContent=winner===0?'AKITO JIN WINS!':'91 WINS!';document.getElementById('resultText').textContent=`ROUND ${round} 完成 · 比分 ${score[0]} : ${score[1]}`;document.getElementById('nextBtn').textContent=score[winner]>=2?'查看最終結果':'下一回合';result.style.display='flex';playTone(120,.3)}
+function update(dt){
+ if(!running||paused||roundDone)return;
+ movePlayer(p1,p2,1);if(mode==='cpu')cpu();else movePlayer(p2,p1,2);
+ if(p1.x+35>p2.x-35){let mid=(p1.x+p2.x)/2;p1.x=mid-36;p2.x=mid+36}
+ if(--tick<=0){timer--;tick=60;if(timer<=0)finishRound(p1.hp>=p2.hp?0:1)}
+ document.getElementById('roundInfo').textContent=`ROUND ${round} · ${String(timer).padStart(2,'0')}`;
+ document.getElementById('leftInfo').textContent=`AKITO JIN · P1  ${score[0]}`;
+ document.getElementById('rightInfo').textContent=mode==='cpu'?`91 · CPU  ${score[1]}`:`91 · P2  ${score[1]}`;
+}
+let tick=60;
+function loop(t){let dt=Math.min(32,t-last);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function start(m){mode=m;round=1;score=[0,0];initRound();running=true;menu.style.display='none';result.style.display='none';document.getElementById('rightInfo').textContent=mode==='cpu'?'91 · CPU':'91 · PLAYER 2';}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));
+document.getElementById('startBtn').onclick=()=>start('cpu');
+document.getElementById('menuBtn').onclick=()=>{running=false;paused=false;menu.style.display='flex';result.style.display='none';pauseTag.style.display='none'};
+document.getElementById('soundBtn').onclick=e=>{sound=!sound;e.target.textContent='音效：'+(sound?'開':'關')};
+document.getElementById('howBtn').onclick=()=>alert('PLAYER 1：方向鍵移動、U 跳躍、J 拳擊、K 腳踢、L 必殺技、I 超必殺技。\\nPLAYER 2：A/D 移動、W 跳躍、F 拳擊、G 腳踢、H 必殺技、T 超必殺技。\\n超必殺需要能量槽滿格。');
+document.getElementById('resultMenu').onclick=()=>{result.style.display='none';menu.style.display='flex'};
+document.getElementById('nextBtn').onclick=()=>{if(score[0]>=2||score[1]>=2){document.getElementById('resultTitle').textContent=score[0]>score[1]?'AKITO JIN — CHAMPION':'91 — CHAMPION';document.getElementById('resultText').textContent=`最終比分 ${score[0]} : ${score[1]} · 感謝遊玩！`;document.getElementById('nextBtn').textContent='再玩一次';document.getElementById('nextBtn').onclick=()=>start(mode);return}round++;initRound();running=true};
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.code==='Enter'&&!e.repeat){paused=!paused;pauseTag.style.display=paused?'block':'none'}keys.add(e.code)});
+window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys.add(k)},off=e=>{e.preventDefault();keys.delete(k)};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
+initRound();requestAnimationFrame(loop);
+})();
+</script></body></html>
